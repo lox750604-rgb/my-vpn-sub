@@ -1,58 +1,24 @@
-import urllib.request
-import base64
-import socket
-import re
-from concurrent.futures import ThreadPoolExecutor
-SOURCES = [
- "https://raw.githubusercontent.com/barry-far/V2ray-Configs/main/Sub1.txt",
- "https://raw.githubusercontent.com/barry-far/V2ray-Configs/main/Sub2.txt",
- "https://raw.githubusercontent.com/Epodonios/v2ray-configs/main/Sub1-Configs.txt",
- "https://raw.githubusercontent.com/peasoft/NoMoreWalls/master/list_raw.txt"
-]
-def fetch_configs():
- raw_links = set()
- for url in SOURCES:
- try:
- req = urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0'})
- with urllib.request.urlopen(req, timeout=10) as resp:
- text = resp.read().decode('utf-8', errors='ignore')
- try:
- decoded = base64.b64decode(text).decode('utf-8', errors='ignore')
- if "://" in decoded:
- text = decoded
- except Exception:
- pass
- for line in text.splitlines():
- line = line.strip()
- if line.startswith(("vless://", "trojan://")):
- raw_links.add(line)
- except Exception:
- continue
- return list(raw_links)
-def check_server(link):
- match = re.search(r'@([^:/?#]+):(\d+)', link)
- if not match:
- return None
- host, port = match.group(1), int(match.group(2))
- try:
- with socket.create_connection((host, port), timeout=2.5):
- return link
- except Exception:
- return None
-def main():
- configs = fetch_configs()
- working = []
- with ThreadPoolExecutor(max_workers=30) as executor:
- for res in executor.map(check_server, configs[:250]):
- if res:
- working.append(res)
- if len(working) >= 25:
- break
- if working:
- payload = "
-".join(working)
- encoded = base64.b64encode(payload.encode('utf-8')).decode('utf-8')
- with open("sub.txt", "w", encoding="utf-8") as f:
- f.write(encoded)
-if __name__ == "__main__":
- main()
+name: Auto Update VPN Sub
+
+on:
+  schedule:
+    - cron: '*/30 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run updater
+        run: python3 update.py
+      - name: Commit and push
+        run: |
+          git config --global user.name "VPN Bot"
+          git config --global user.email "bot@users.noreply.github.com"
+          git add sub.txt
+          git commit -m "Update working servers" || exit 0
+          git push
