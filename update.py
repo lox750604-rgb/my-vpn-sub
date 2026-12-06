@@ -6,8 +6,8 @@ import re
 from concurrent.futures import ThreadPoolExecutor
 
 SOURCES = [
-    "https://githubusercontent.com",
-    "https://githubusercontent.com",
+    "https://raw.githubusercontent.com/kort0881/vpn-vless-configs-russia/main/githubmirror/clean/vless.txt",
+    "https://raw.githubusercontent.com/barry-far/V2ray-config/main/Splitted-By-Protocol/vless.txt",
     "https://githubusercontent.com",
     "https://githubusercontent.com",
     "https://githubusercontent.com",
@@ -37,7 +37,7 @@ def main():
         try:
             req = urllib.request.Request(
                 url,
-                headers={"User-Agent": "Mozilla/5.0"}
+                headers={"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"}
             )
             with urllib.request.urlopen(req, timeout=15, context=ctx) as resp:
                 raw = resp.read().decode("utf-8", errors="ignore").strip()
@@ -65,7 +65,7 @@ def main():
     print(f"Fetched total: {len(raw_links)}")
     alive = []
     with ThreadPoolExecutor(max_workers=40) as ex:
-        for res in ex.map(check_alive, raw_links[:400]):
+        for res in ex.map(check_alive, raw_links[:500]):
             if res:
                 alive.append(f"{res}#MyVPN_{len(alive)+1}")
             if len(alive) >= 40:
