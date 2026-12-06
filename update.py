@@ -8,6 +8,8 @@ SOURCES = [
     "https://githubusercontent.com",
     "https://githubusercontent.com",
     "https://githubusercontent.com",
+    "https://githubusercontent.com",
+    "https://githubusercontent.com",
     "https://githubusercontent.com"
 ]
 
@@ -16,17 +18,16 @@ def fetch_configs():
     for url in SOURCES:
         try:
             req = urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0'})
-            with urllib.request.urlopen(req, timeout=10) as resp:
+            with urllib.request.urlopen(req, timeout=12) as resp:
                 text = resp.read().decode('utf-8', errors='ignore')
-                try:
-                    decoded = base64.b64decode(text).decode('utf-8', errors='ignore')
-                    if "://" in decoded:
-                        text = decoded
-                except Exception:
-                    pass
+                if "://" not in text:
+                    try:
+                        text = base64.b64decode(text).decode('utf-8', errors='ignore')
+                    except Exception:
+                        pass
                 for line in text.splitlines():
                     line = line.strip()
-                    if line.startswith(("vless://", "trojan://")):
+                    if line.startswith(("vless://", "trojan://", "ss://")):
                         raw_links.add(line)
         except Exception:
             continue
@@ -38,7 +39,7 @@ def check_server(link):
         return None
     host, port = match.group(1), int(match.group(2))
     try:
-        with socket.create_connection((host, port), timeout=2.5):
+        with socket.create_connection((host, port), timeout=3.0):
             return link
     except Exception:
         return None
@@ -46,18 +47,20 @@ def check_server(link):
 def main():
     configs = fetch_configs()
     working = []
-    with ThreadPoolExecutor(max_workers=30) as executor:
-        for res in executor.map(check_server, configs[:250]):
+    with ThreadPoolExecutor(max_workers=40) as executor:
+        for res in executor.map(check_server, configs[:400]):
             if res:
                 working.append(res)
-            if len(working) >= 25:
+            if len(working) >= 30:
                 break
 
-    if working:
-        payload = "\n".join(working)
-        encoded = base64.b64encode(payload.encode('utf-8')).decode('utf-8')
-        with open("sub.txt", "w", encoding="utf-8") as f:
-            f.write(encoded)
+    if not working and configs:
+        working = configs[:20]
+
+    payload = "\n".join(working)
+    encoded = base64.b64encode(payload.encode('utf-8')).decode('utf-8')
+    with open("sub.txt", "w", encoding="utf-8") as f:
+        f.write(encoded)
 
 if __name__ == "__main__":
     main()
