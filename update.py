@@ -3,11 +3,8 @@ import base64
 import ssl
 
 SOURCES = [
-    "https://raw.githubusercontent.com/MatinGhanbari/v2ray-configs/main/subscriptions/v2ray/super-sub.txt",
-    "https://raw.githubusercontent.com/barry-far/V2ray-config/main/Splitted-By-Protocol/vless.txt",
-    "https://raw.githubusercontent.com/barry-far/V2ray-config/main/Splitted-By-Protocol/trojan.txt",
-    "https://raw.githubusercontent.com/0xRadikal/Free-v2ray-Configs/main/top100.txt",
-    "https://raw.githubusercontent.com/Alirewa/V2ray-Configs/main/config.txt",
+    "https://githubusercontent.com",
+    "https://githubusercontent.com",
     "https://githubusercontent.com"
 ]
 
@@ -23,7 +20,7 @@ def main():
         try:
             req = urllib.request.Request(
                 url,
-                headers={"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"}
+                headers={"User-Agent": "Mozilla/5.0"}
             )
             with urllib.request.urlopen(req, timeout=15, context=ctx) as resp:
                 raw = resp.read().decode("utf-8", errors="ignore").strip()
@@ -33,20 +30,24 @@ def main():
                     except Exception:
                         pass
 
-                for line in raw.splitlines():
+                for i, line in enumerate(raw.splitlines()):
                     line = line.strip()
-                    if line.startswith(("vless://", "trojan://", "hysteria2://", "tuic://", "ss://")):
-                        if line not in seen:
-                            seen.add(line)
-                            links.append(line)
-                    if len(links) >= 60:
+                    if not line.startswith(("vless://", "trojan://")):
+                        continue
+                    if "mlkem" in line or " " in line.split("#")[0]:
+                        continue
+                    base_part = line.split("#")[0]
+                    if base_part not in seen:
+                        seen.add(base_part)
+                        clean_link = f"{base_part}#MyVPN_{len(links)+1}"
+                        links.append(clean_link)
+                    if len(links) >= 40:
                         break
         except Exception as e:
             print(f"Skip {url}: {e}")
-        if len(links) >= 60:
+        if len(links) >= 40:
             break
 
-    print(f"Collected {len(links)} servers")
     payload = "\n".join(links)
     encoded = base64.b64encode(payload.encode("utf-8")).decode("utf-8")
 
