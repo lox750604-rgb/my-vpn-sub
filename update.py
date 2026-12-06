@@ -20,7 +20,7 @@ def check_alive(link):
         return None
     host, port = match.group(1), int(match.group(2))
     try:
-        with socket.create_connection((host, port), timeout=2.0):
+        with socket.create_connection((host, port), timeout=2.5):
             return link
     except Exception:
         return None
@@ -62,15 +62,16 @@ def main():
         except Exception as e:
             print(f"Skip {url}: {e}")
 
+    print(f"Fetched total: {len(raw_links)}")
     alive = []
     with ThreadPoolExecutor(max_workers=40) as ex:
-        for res in ex.map(check_alive, raw_links[:350]):
+        for res in ex.map(check_alive, raw_links[:400]):
             if res:
                 alive.append(f"{res}#MyVPN_{len(alive)+1}")
             if len(alive) >= 40:
                 break
 
-    print(f"Alive servers: {len(alive)}")
+    print(f"Alive saved: {len(alive)}")
     if alive:
         payload = "\n".join(alive)
         encoded = base64.b64encode(payload.encode("utf-8")).decode("utf-8")
