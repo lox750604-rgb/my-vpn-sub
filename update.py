@@ -5,6 +5,9 @@ import ssl
 SOURCES = [
     "https://githubusercontent.com",
     "https://githubusercontent.com",
+    "https://githubusercontent.com",
+    "https://githubusercontent.com",
+    "https://githubusercontent.com",
     "https://githubusercontent.com"
 ]
 
@@ -20,7 +23,7 @@ def main():
         try:
             req = urllib.request.Request(
                 url,
-                headers={"User-Agent": "Mozilla/5.0"}
+                headers={"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"}
             )
             with urllib.request.urlopen(req, timeout=15, context=ctx) as resp:
                 raw = resp.read().decode("utf-8", errors="ignore").strip()
@@ -30,29 +33,31 @@ def main():
                     except Exception:
                         pass
 
-                for i, line in enumerate(raw.splitlines()):
+                for line in raw.splitlines():
                     line = line.strip()
-                    if not line.startswith(("vless://", "trojan://")):
+                    if not line.startswith(("vless://", "trojan://", "ss://")):
                         continue
-                    if "mlkem" in line or " " in line.split("#")[0]:
+                    if "mlkem" in line:
                         continue
-                    base_part = line.split("#")[0]
+                    base_part = line.split("#")[0].strip()
+                    if " " in base_part or len(base_part) < 25:
+                        continue
                     if base_part not in seen:
                         seen.add(base_part)
-                        clean_link = f"{base_part}#MyVPN_{len(links)+1}"
-                        links.append(clean_link)
-                    if len(links) >= 40:
+                        links.append(f"{base_part}#MyVPN_{len(links)+1}")
+                    if len(links) >= 45:
                         break
         except Exception as e:
             print(f"Skip {url}: {e}")
-        if len(links) >= 40:
+        if len(links) >= 45:
             break
 
-    payload = "\n".join(links)
-    encoded = base64.b64encode(payload.encode("utf-8")).decode("utf-8")
-
-    with open("sub.txt", "w", encoding="utf-8") as f:
-        f.write(encoded)
+    print(f"Collected: {len(links)}")
+    if len(links) > 0:
+        payload = "\n".join(links)
+        encoded = base64.b64encode(payload.encode("utf-8")).decode("utf-8")
+        with open("sub.txt", "w", encoding="utf-8") as f:
+            f.write(encoded)
 
 if __name__ == "__main__":
     main()
